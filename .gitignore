@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Neon local configuration
+.neon
+.neon/
+neon.ts
+
+# Other local files
+coverage/
+env.example
