@@ -14,3 +14,9 @@ neon.ts
 # Other local files
 coverage/
 env.example
+# Local learning experiments
+promise.js
+test-db.js
+test-redis.js
+test-transaction.js
+tests/math.test.js
