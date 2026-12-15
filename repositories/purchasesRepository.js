@@ -17,7 +17,7 @@ const decreaseProductStock = async (client, productId, quantity) => {
     `UPDATE products
      SET stock = stock - $1
      WHERE id = $2
-     RETURNING *`,
+     RETURNING id, name, price, stock`,
     [quantity, productId],
   );
 
@@ -41,16 +41,42 @@ const createPurchase = async (
   return result.rows[0];
 };
 
-const getUserPurchases = async (userId) => {
-  const result = await pool.query(
-    `SELECT *
+// جلب مشتريات المستخدم مع Pagination
+const getUserPurchases = async (userId, page, limit) => {
+  const offset = (page - 1) * limit;
+
+  // حساب إجمالي مشتريات المستخدم
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::int AS total
      FROM purchases
-     WHERE user_id = $1
-     ORDER BY id DESC`,
+     WHERE user_id = $1`,
     [userId],
   );
 
-  return result.rows;
+  const total = countResult.rows[0].total;
+
+  // جلب الصفحة المطلوبة
+  const purchasesResult = await pool.query(
+    `SELECT
+       purchases.*,
+       products.name AS product_name
+     FROM purchases
+     LEFT JOIN products
+       ON purchases.product_id = products.id
+     WHERE purchases.user_id = $1
+     ORDER BY purchases.id DESC
+     LIMIT $2
+     OFFSET $3`,
+    [userId, limit, offset],
+  );
+
+  return {
+    purchases: purchasesResult.rows,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
 };
 
 module.exports = {

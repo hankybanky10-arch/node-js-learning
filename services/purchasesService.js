@@ -1,3 +1,4 @@
+
 const pool = require("../db");
 const AppError = require("../utils/AppError");
 const { deleteCache } = require("../utils/cache");
@@ -50,7 +51,7 @@ const buyProduct = async (userId, productId, quantity) => {
 
     await client.query("COMMIT");
 
-    // تحديث إصدار كاش المنتجات بعد نجاح الشراء
+    // تحديث كاش المنتجات بعد نجاح الشراء
     await deleteCache("products:list");
 
     return purchase;
@@ -68,12 +69,20 @@ const buyProduct = async (userId, productId, quantity) => {
 };
 
 // Get Current User Purchases
-const getMyPurchases = async (userId) => {
+const getMyPurchases = async (userId, page = 1, limit = 10) => {
   if (!Number.isInteger(userId) || userId <= 0) {
     throw new AppError("Invalid User ID", 400);
   }
 
-  return await getUserPurchases(userId);
+  if (!Number.isInteger(page) || page < 1) {
+    throw new AppError("Page Must Be a Positive Integer", 400);
+  }
+
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new AppError("Limit Must Be Between 1 and 100", 400);
+  }
+
+  return getUserPurchases(userId, page, limit);
 };
 
 module.exports = {

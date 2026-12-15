@@ -1,7 +1,12 @@
 require("./config/env");
+
 const express = require("express");
 const session = require("express-session");
 const pgSession = require("connect-pg-simple")(session);
+const helmet = require("helmet");
+const swaggerUi = require("swagger-ui-express");
+
+const swaggerDocument = require("./config/swagger");
 
 const emailQueue = require("./queues/emailQueue");
 const rateLimiter = require("./middleware/rateLimiter");
@@ -11,7 +16,6 @@ const { withLock } = require("./utils/distributedLock");
 
 const pool = require("./db");
 const { redisClient } = require("./redis");
-const helmet = require("helmet");
 
 const app = express();
 
@@ -19,13 +23,40 @@ const app = express();
 app.use(requestLogger);
 
 // Trust one reverse proxy in production.
-// Only use this when the app is actually behind one trusted proxy.
 if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
 }
 
 // Security Headers
 app.use(helmet());
+
+// Swagger Documentation - Development Only
+if (process.env.NODE_ENV === "development") {
+  app.use(
+    "/api-docs",
+    helmet.contentSecurityPolicy({
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: null,
+      },
+    }),
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerDocument, {
+      swaggerOptions: {
+        persistAuthorization: true,
+        displayRequestDuration: true,
+        filter: true,
+        tryItOutEnabled: true,
+        docExpansion: "none",
+      },
+    }),
+  );
+}
 
 // Body Parsing
 app.use(express.json({ limit: "10kb" }));
@@ -50,7 +81,6 @@ app.use(
 );
 
 // Liveness Check
-// Confirms that the application process is running.
 app.get("/health/live", (req, res) => {
   res.status(200).json({
     status: "success",
@@ -59,7 +89,6 @@ app.get("/health/live", (req, res) => {
 });
 
 // Readiness Check
-// Checks whether the application can use PostgreSQL and Redis.
 app.get("/health/ready", async (req, res) => {
   const checks = await Promise.allSettled([
     pool.query("SELECT 1"),

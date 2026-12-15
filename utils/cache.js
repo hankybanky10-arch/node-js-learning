@@ -18,7 +18,7 @@ const getCache = async (key) => {
   }
 };
 
-// قراءة رقم إصدار الكاش
+// قراءة إصدار الكاش
 const getCacheVersion = async (key) => {
   try {
     const version = await redisClient.get(`${key}:version`);
@@ -56,8 +56,11 @@ const setCacheIfVersionMatches = async (
     });
 
     console.log("CACHE CONDITIONAL SET:", cacheKey, "RESULT:", result);
+
+    return result === 1;
   } catch (error) {
     console.error("Redis Set Error:", error.message);
+    return false;
   }
 };
 
@@ -76,8 +79,11 @@ const deleteCache = async (key) => {
     });
 
     console.log("CACHE INVALIDATED:", key, "VERSION:", result);
+
+    return true;
   } catch (error) {
     console.error("Redis Delete Error:", error.message);
+    return false;
   }
 };
 
